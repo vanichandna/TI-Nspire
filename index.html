@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TI-Nspire CX II CAS — Interactive Online Calculator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Math.js & Nerdamer CAS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/nerdamer.core.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Algebra.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Calculus.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Solve.js"></script>
+
+  <style>
+    :root {
+      --casing-top: #262a30;
+      --casing-mid: #1c1f24;
+      --casing-bot: #14161a;
+      --ctrl-blue: #38bdf8;
+      --key-dark: #252930;
+      --key-dark-hover: #2e333c;
+      --key-num: #f1f5f9;
+      --key-num-hover: #ffffff;
+      --key-op: #333942;
+      --key-alpha: #1f2329;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 55%, #090d16 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .font-mono-math {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Hardware Casing */
+    .nspire-body {
+      background: linear-gradient(165deg, var(--casing-top) 0%, var(--casing-mid) 45%, var(--casing-bot) 100%);
+      border-radius: 28px 28px 36px 36px;
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.75),
+        0 8px 20px rgba(0, 0, 0, 0.5),
+        inset 0 2px 2px rgba(255, 255, 255, 0.14),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+
+    /* Recessed LCD Bezel */
+    .lcd-bezel {
+      background: linear-gradient(180deg, #0b0d10 0%, #15181d 100%);
+      border-radius: 14px;
+      padding: 10px 10px 12px 10px;
+      box-shadow:
+        inset 0 4px 10px rgba(0, 0, 0, 0.9),
+        0 1px 0 rgba(255, 255, 255, 0.08);
+      border: 1px solid #090a0c;
+    }
+
+    .lcd-screen {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+      aspect-ratio: 4 / 3;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Side-by-side mode enlarges the LCD */
+    .side-by-side .nspire-layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 1.35fr) minmax(340px, 1fr);
+      gap: 24px;
+      align-items: start;
+      max-width: 1120px;
+      width: 100%;
+    }
+
+    .side-by-side .lcd-panel {
+      background: linear-gradient(165deg, var(--casing-top), var(--casing-bot));
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Key Wrapper & Secondary CTRL Label */
+    .key-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+    }
+
+    .ctrl-label {
+      font-size: 9px;
+      line-height: 11px;
+      font-weight: 600;
+      color: var(--ctrl-blue);
+      letter-spacing: 0.01em;
+      height: 12px;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    }
+
+    /* Base Hardware Button */
+    .hw-btn {
+      width: 100%;
+      border-radius: 7px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.1s ease, filter 0.1s ease;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow:
+        0 3px 0 #0b0d10,
+        0 4px 6px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .hw-btn:active,
+    .hw-btn.pressed {
+      transform: translateY(2px);
+      box-shadow:
+        0 1px 0 #0b0d10,
+        0 1px 2px rgba(0, 0, 0, 0.4),
+        inset 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Button Variants */
+    .btn-dark {
+      background: linear-gradient(180deg, #2e333b 0%, #22262c 100%);
+      color: #f1f5f9;
+      height: 28px;
+      font-size: 11px;
+    }
+    .btn-dark:hover {
+      background: linear-gradient(180deg, #363c46 0%, #282d35 100%);
+    }
+
+    .btn-ctrl {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      color: #ffffff;
+      height: 28px;
+      font-size: 11px;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .btn-ctrl.active-ctrl {
+      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.8), 0 2px 0 #075985;
+      color: #082f49;
+    }
+
+    .btn-num {
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      color: #0f172a;
+      height: 31px;
+      font-size: 14px;
+      font-weight: 700;
+      border-color: rgba(255, 255, 255, 0.6);
+      box-shadow:
+        0 3px 0 #64748b,
+        0 4px 6px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 #ffffff;
+    }
+    .btn-num:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #edf2f7 100%);
+    }
+
+    .btn-op {
+      background: linear-gradient(180deg, #3a414b 0%, #2a2f37 100%);
+      color: #f8fafc;
+      height: 31px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .btn-op:hover {
+      background: linear-gradient(180deg, #444c58 0%, #313740 100%);
+    }
+
+    .btn-enter {
+      background: linear-gradient(180deg, #3b424d 0%, #252a32 100%);
+      color: #ffffff;
+      height: 31px;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+    }
+
+    .btn-alpha {
+      background: linear-gradient(180deg, #272b33 0%, #1b1e24 100%);
+      color: #cbd5e1;
+      height: 23px;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 5px;
+      box-shadow: 0 2px 0 #0a0c0f, inset 0 1px 0 rgba(255,255,255,0.09);
+    }
+    .btn-alpha:hover {
+      background: linear-gradient(180deg, #323741 0%, #23272e 100%);
+      color: #ffffff;
+    }
+
+    /* Central Touchpad / D-Pad */
+    .touchpad-outer {
+      width: 92px;
+      height: 76px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #2b3038 0%, #191c21 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.55),
+        inset 0 1px 2px rgba(255, 255, 255, 0.15);
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      padding: 3px;
+    }
+
+    .dpad-zone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #94a3b8;
+      font-size: 10px;
+      border-radius: 6px;
+      transition: background 0.1s, color 0.1s;
+    }
+    .dpad-zone:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+    .dpad-zone:active {
+      background: rgba(56, 189, 248, 0.25);
+    }
+    .dpad-center {
+      background: radial-gradient(circle, #383e48 0%, #23272e 100%);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      width: 24px;
+      height: 24px;
+      margin: auto;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    /* Blinking Cursor */
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .lcd-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.15em;
+      background-color: #0284c7;
+      vertical-align: text-bottom;
+      animation: blink 1s infinite;
+    }
+
+    /* Custom Scrollbar inside LCD */
+    .lcd-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .lcd-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .lcd-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start py-4 px-3 min-h-screen">
+
+  <!-- Top Utility Bar (Outside Hardware) -->
+  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 mb-4 px-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400 font-bold text-sm">
+        TI
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold text-slate-100 leading-tight">TI-Nspire CX II CAS</h1>
+        <p class="text-[11px] text-slate-400">Interactive Scratchpad, Symbolic CAS &amp; 2D Graphing</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="soundToggleBtn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+        <span id="soundIcon">🔊</span>
+        <span id="soundLabel">Click Sound: On</span>
+      </button>
+      <button id="layoutToggleBtn" onclick="toggleLayout()" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-xs font-medium text-sky-300 flex items-center gap-1.5 transition cursor-pointer">
+        <span>⇄</span>
+        <span id="layoutLabel">Side-by-Side View</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Calculator Container -->
+  <main id="appContainer" class="w-full flex justify-center">
+    <div class="nspire-layout flex flex-col items-center w-full max-w-[390px] transition-all duration-300">
+
+      <!-- LCD Panel (moves to left column in Side-by-Side mode) -->
+      <div id="lcdContainer" class="w-full">
+        <div id="handheldTop" class="nspire-body p-4 pb-3 w-full">
+          <!-- Hardware Branding -->
+          <div class="flex items-center justify-between px-1.5 mb-2.5">
+            <span class="text-[10px] font-bold tracking-[0.18em] text-slate-400 uppercase">Texas Instruments</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-extrabold tracking-tight text-slate-200">TI-Nspire</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 border border-sky-400/30 leading-none">CX II CAS</span>
+            </div>
+          </div>
+
+          <!-- Recessed LCD Screen -->
+          <div class="lcd-bezel">
+            <div id="lcdScreen" class="lcd-screen">
+              <!-- LCD Top Status Bar -->
+              <div class="bg-[#e2e8f0] border-b border-slate-300 px-2 py-1 flex items-center justify-between text-[10px] font-semibold text-slate-700 shrink-0">
+                <!-- Mode Tabs -->
+                <div class="flex items-center gap-1">
+                  <button id="tabCalc" onclick="setMode('calc')" class="px-2 py-0.5 rounded-t border border-b-0 text-[10px] flex items-center gap-1 cursor-pointer transition bg-white text-slate-900 border-slate-300 shadow-sm">
+                    <span>🧮</span><span>1.1 Calc</span>
+                  </button>
+                  <button id="tabGraph" onclick="setMode('graph')" class="px-2 py-0.5 rounded-t border border-transparent text-[10px] flex items-center gap-1 cursor-pointer transition text-slate-600 hover:bg-slate-200">
+                    <span>📈</span><span>Graph</span>
+                  </button>
+                </div>
+
+                <!-- Right Status Indicators -->
+                <div class="flex items-center gap-1.5">
+                  <span id="ctrlBadge" class="hidden px-1.5 py-0.2 rounded bg-sky-500 text-white text-[9px] font-bold tracking-wider">CTRL</span>
+                  <button id="angleToggle" onclick="toggleAngleMode()" class="px-1.5 py-0.2 rounded bg-slate-300/70 hover:bg-slate-300 text-slate-800 text-[9px] font-bold cursor-pointer" title="Click to toggle RAD / DEG">RAD</button>
+                  <button id="exactToggle" onclick="toggleExactMode()" class="px-1.5 py-0.2 rounded bg-slate-300/70 hover:bg-slate-300 text-slate-800 text-[9px] font-bold cursor-pointer" title="Click to toggle EXACT / APPROX">EXACT</button>
+                  <!-- Battery Icon -->
+                  <div class="flex items-center" title="Battery 96%">
+                    <div class="w-4 h-2.5 border border-slate-600 rounded-[2px] p-[1px] flex items-center">
+                      <div class="w-full h-full bg-emerald-500 rounded-[1px]"></div>
+                    </div>
+                    <div class="w-[2px] h-1.5 bg-slate-600 rounded-r-[1px]"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LCD Body Area -->
+              <div class="relative flex-1 flex flex-col overflow-hidden bg-white">
+
+                <!-- CALCULATE MODE VIEW -->
+                <div id="calcView" class="flex-1 flex flex-col overflow-hidden">
+                  <!-- History List -->
+                  <div id="calcHistory" class="flex-1 overflow-y-auto lcd-scroll px-2.5 py-2 space-y-2 text-xs font-mono-math">
+                    <div class="text-[10px] text-slate-400 italic text-center py-1">
+                      Scratchpad Calculate • Type or click keys • Try <span class="text-sky-600 font-semibold cursor-pointer underline" onclick="insertExample('solve(x^2-5*x+6=0,x)')">solve(x²-5x+6=0,x)</span>
+                    </div>
+                  </div>
+
+                  <!-- Active Entry Line -->
+                  <div class="border-t border-slate-300 bg-slate-50 px-2.5 py-1.5 flex items-center gap-1.5 shrink-0">
+                    <span class="text-sky-600 font-bold text-xs font-mono-math">›</span>
+                    <div id="calcInputDisplay" class="flex-1 font-mono-math text-xs sm:text-sm text-slate-900 overflow-x-auto whitespace-nowrap min-h-[18px] flex items-center"></div>
+                  </div>
+                </div>
+
+                <!-- GRAPH MODE VIEW -->
+                <div id="graphView" class="hidden flex-1 flex flex-col overflow-hidden relative">
+                  <!-- Canvas Container -->
+                  <div class="relative flex-1 w-full h-full overflow-hidden">
+                    <canvas id="graphCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+                    <!-- Floating Graph Legend / Trace HUD -->
+                    <div id="graphHud" class="absolute top-1.5 left-1.5 pointer-events-none flex flex-col gap-1">
+                      <div id="graphFunctionsBadge" class="bg-white/90 backdrop-blur-sm border border-slate-200 rounded px-1.5 py-0.5 text-[9px] font-mono-math shadow-sm space-y-0.5"></div>
+                    </div>
+
+                    <!-- Trace / Analyze Readout -->
+                    <div id="traceReadout" class="hidden absolute top-1.5 right-1.5 bg-slate-900/90 text-white px-2 py-1 rounded text-[10px] font-mono-math shadow-md">
+                      Trace: (0.00, 0.00)
+                    </div>
+
+                    <!-- Mini Zoom Controls -->
+                    <div class="absolute bottom-2 right-2 flex flex-col gap-1">
+                      <button onclick="zoomGraph(0.8)" class="w-6 h-6 rounded bg-white/90 hover:bg-white border border-slate-300 text-slate-700 font-bold text-xs shadow-sm flex items-center justify-center cursor-pointer" title="Zoom In">+</button>
+                      <button onclick="zoomGraph(1.25)" class="w-6 h-6 rounded bg-white/90 hover:bg-white border border-slate-300 text-slate-700 font-bold text-xs shadow-sm flex items-center justify-center cursor-pointer" title="Zoom Out">−</button>
+                      <button onclick="resetGraphView()" class="w-6 h-6 rounded bg-white/90 hover:bg-white border border-slate-300 text-slate-700 font-bold text-[9px] shadow-sm flex items-center justify-center cursor-pointer" title="Reset Window">1:1</button>
+                    </div>
+                  </div>
+
+                  <!-- Graph Entry Bar (toggleable with TAB) -->
+                  <div id="graphEntryBar" class="border-t border-slate-300 bg-slate-50 px-2 py-1 flex items-center gap-1.5 shrink-0">
+                    <button id="graphSlotBtn" onclick="cycleGraphSlot()" class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono-math text-white bg-blue-600 cursor-pointer shrink-0" title="Click to switch f1 / f2 / f3">f1(x)=</button>
+                    <div id="graphInputDisplay" class="flex-1 font-mono-math text-xs text-slate-900 overflow-x-auto whitespace-nowrap min-h-[16px] flex items-center"></div>
+                  </div>
+                </div>
+
+                <!-- ON-LCD POPUP OVERLAYS (Menu, Trig, Template, Var, Catalog) -->
+                <div id="lcdOverlay" class="hidden absolute inset-0 bg-slate-900/20 backdrop-blur-[1px] z-20 flex items-start justify-start p-2">
+                  <div id="lcdOverlayBox" class="bg-white border border-slate-400 rounded-md shadow-xl text-slate-800 max-h-full overflow-y-auto text-[11px] min-w-[180px] max-w-[92%]">
+                    <!-- Populated dynamically -->
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keypad Panel -->
+      <div id="keypadPanel" class="nspire-body p-4 pt-2 w-full -mt-4 rounded-t-none border-t-0">
+        <!-- ZONE 1: Top Navigation + Touchpad -->
+        <div class="grid grid-cols-3 gap-2 items-center mb-2.5">
+          <!-- Left Nav Col -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="key-cell">
+              <span class="ctrl-label"></span>
+              <button class="hw-btn btn-dark text-[10px]" onclick="pressKey('esc')">esc</button>
+            </div>
+            <div class="key-cell">
+              <span class="ctrl-label"></span>
+              <button class="hw-btn btn-dark text-[11px]" onclick="pressKey('scratchpad')" title="Toggle Scratchpad Calc / Graph">🧮/📈</button>
+            </div>
+            <div class="key-cell">
+              <span class="ctrl-label"></span>
+              <button class="hw-btn btn-dark text-[10px]" onclick="pressKey('tab')">tab</button>
+            </div>
+            <div class="key-cell">
+              <span class="ctrl-label"></span>
+              <button class="hw-btn btn-dark text-[10px]" onclick="pressKey('doc')">doc▾</button>
+            </div>
+          </div>
+
+          <!-- Center Touchpad / D-Pad -->
+          <div class="flex justify-center">
+            <div class="touchpad-outer" title="D-Pad / Touchpad">
+              <div></div>
+              <div class="dpad-zone" onclick="pressKey('up')" title="Up">▲</div>
+              <div></div>
+              <div class="dpad-zone" onclick="pressKey('left')" title="Left">◀</div>
+              <div class="dpad-zone dpad-center" onclick="pressKey('click')" title="Center Click / Enter"></div>
+              <div class="dpad-zone" onclick="pressKey('right')" title="Right">▶</div>
+              <div></div>
+              <div class="dpad-zone" onclick="pressKey('down')" title="Down">▼</div>
+              <div></div>
+            </div>
+          </div>
+
+          <!-- Right Nav Col -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="key-cell">
+              <span class="ctrl-label">on</span>
+              <button class="hw-btn btn-dark text-[11px]" onclick="pressKey('home')" title="Home / Clear Overlay">⌂</button>
+            </div>
+            <div class="key-cell">
+              <span class="ctrl-label"></span>
+              <button class="hw-btn btn-dark text-[10px]" onclick="pressKey('menu')">menu</button>
+            </div>
+            <div class="key-cell">
+              <span class="ctrl-label">clear</span>
+              <button class="hw-btn btn-dark text-[10px]" onclick="pressKey('del')">del</button>
+            </div>
+            <div class="key-cell">
+              <span class="ctrl-label">sto→</span>
+              <button class="hw-btn btn-dark text-[10px]" onclick="pressKey('var')">var</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZONE 2: Modifiers & Function Keys -->
+        <div class="grid grid-cols-5 gap-1.5 mb-2">
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button id="ctrlKeyBtn" class="hw-btn btn-ctrl" onclick="pressKey('ctrl')">ctrl</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-dark" onclick="pressKey('shift')">⇧</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label">≠</span>
+            <button class="hw-btn btn-dark" onclick="pressKey('=')">=</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-dark" onclick="pressKey('trig')">trig</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-dark" onclick="pressKey('catalog')" title="Catalog">📖</button>
+          </div>
+
+          <div class="key-cell">
+            <span class="ctrl-label">√</span>
+            <button class="hw-btn btn-dark" onclick="pressKey('x2')">x²</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label">ⁿ√</span>
+            <button class="hw-btn btn-dark" onclick="pressKey('^')">^</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label">ln</span>
+            <button class="hw-btn btn-dark" onclick="pressKey('ex')">eˣ</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label">log</span>
+            <button class="hw-btn btn-dark" onclick="pressKey('10x')">10ˣ</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label">[ ]</span>
+            <button class="hw-btn btn-dark" onclick="pressKey('template')" title="Math Templates">▯/▯</button>
+          </div>
+        </div>
+
+        <!-- ZONE 3: Numpad & Operators -->
+        <div class="grid grid-cols-5 gap-1.5 mb-3">
+          <!-- Row 1 -->
+          <div class="key-cell">
+            <span class="ctrl-label">[</span>
+            <button class="hw-btn btn-op" onclick="pressKey('(')">(</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('7')">7</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('8')">8</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('9')">9</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label">frac</span>
+            <button class="hw-btn btn-op" onclick="pressKey('/')">÷</button>
+          </div>
+
+          <!-- Row 2 -->
+          <div class="key-cell">
+            <span class="ctrl-label">]</span>
+            <button class="hw-btn btn-op" onclick="pressKey(')')">)</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('4')">4</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('5')">5</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('6')">6</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-op" onclick="pressKey('*')">×</button>
+          </div>
+
+          <!-- Row 3 -->
+          <div class="key-cell">
+            <span class="ctrl-label">i</span>
+            <button class="hw-btn btn-dark text-xs" onclick="pressKey('pi')">π</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('1')">1</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('2')">2</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('3')">3</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-op" onclick="pressKey('-')">−</button>
+          </div>
+
+          <!-- Row 4 -->
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-dark text-[10px]" onclick="pressKey('EE')">EE</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('0')">0</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-num" onclick="pressKey('.')">.</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label">ans</span>
+            <button class="hw-btn btn-num text-xs" onclick="pressKey('neg')">(−)</button>
+          </div>
+          <div class="key-cell">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-op" onclick="pressKey('+')">+</button>
+          </div>
+
+          <!-- Row 5: Comma & Enter -->
+          <div class="key-cell col-span-2">
+            <span class="ctrl-label"></span>
+            <button class="hw-btn btn-dark text-xs" onclick="pressKey(',')">,</button>
+          </div>
+          <div class="key-cell col-span-3">
+            <span class="ctrl-label">≈</span>
+            <button class="hw-btn btn-enter" onclick="pressKey('enter')">enter</button>
+          </div>
+        </div>
+
+        <!-- ZONE 4: Bottom Compact Alphabetical Keyboard (A-Z + Space/Flag/?) -->
+        <div id="alphaKeyboard" class="pt-2 border-t border-white/10 space-y-1">
+          <!-- Generated dynamically by JS for clean alignment -->
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Quick Keyboard Shortcuts Footer -->
+  <footer class="mt-5 text-center text-[11px] text-slate-500 max-w-2xl px-4">
+    Physical keyboard supported: type expressions directly, press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">Enter</kbd> for exact/CAS, <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">Shift+Enter</kbd> for decimal (≈), <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">Tab</kbd> for Graph entry, <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">Esc</kbd> to close menus.
+  </footer>
+
+  <script>
+    /* =========================================================
+       1. APPLICATION STATE
+    ========================================================= */
+    const state = {
+      mode: 'calc',           // 'calc' | 'graph'
+      angleMode: 'RAD',       // 'RAD' | 'DEG'
+      exactMode: 'EXACT',     // 'EXACT' | 'APPROX'
+      ctrlActive: false,
+      soundEnabled: true,
+      sideBySide: false,
+
+      // Calculate Mode State
+      input: '',
+      cursorPos: 0,
+      history: [],            // { expr, result, approx, isError }
+      historyNavIdx: -1,
+      ans: '0',
+      variables: {},          // user-defined variables
+
+      // Graph Mode State
+      graphFunctions: [
+        { id: 'f1', label: 'f1(x)', expr: 'sin(x)', color: '#2563eb', visible: true },
+        { id: 'f2', label: 'f2(x)', expr: '0.2*x^2 - 1', color: '#dc2626', visible: true },
+        { id: 'f3', label: 'f3(x)', expr: '', color: '#c026d3', visible: true }
+      ],
+      activeGraphSlot: 0,
+      graphEntryVisible: true,
+      graphInput: 'sin(x)',
+      graphCursorPos: 6,
+      window: { xMin: -10, xMax: 10, yMin: -7.5, yMax: 7.5 },
+      traceMode: false,
+      traceX: 0,
+      analyzedPoints: [],     // { x, y, label }
+
+      // Active Overlay ('menu' | 'trig' | 'template' | 'var' | 'catalog' | null)
+      overlay: null,
+      menuSub: null
+    };
+
+    /* =========================================================
+       2. SUBTLE TACTILE CLICK SOUND (Web Audio API)
+    ========================================================= */
+    let audioCtx = null;
+    function playClickSound() {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.025);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.025);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.028);
+      } catch (e) { /* ignore audio errors */ }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = `Click Sound: ${state.soundEnabled ? 'On' : 'Off'}`;
+    }
+
+    function toggleLayout() {
+      state.sideBySide = !state.sideBySide;
+      const app = document.getElementById('appContainer');
+      const layout = app.querySelector('.nspire-layout');
+      const keypad = document.getElementById('keypadPanel');
+      const handheldTop = document.getElementById('handheldTop');
+      const label = document.getElementById('layoutLabel');
+
+      if (state.sideBySide) {
+        app.classList.add('side-by-side');
+        layout.classList.remove('max-w-[390px]', 'flex', 'flex-col');
+        keypad.classList.remove('-mt-4', 'rounded-t-none', 'border-t-0');
+        keypad.classList.add('pt-4');
+        handheldTop.classList.add('lcd-panel');
+        label.textContent = 'Handheld View';
+      } else {
+        app.classList.remove('side-by-side');
+        layout.classList.add('max-w-[390px]', 'flex', 'flex-col');
+        keypad.classList.add('-mt-4', 'rounded-t-none', 'border-t-0');
+        keypad.classList.remove('pt-4');
+        handheldTop.classList.remove('lcd-panel');
+        label.textContent = 'Side-by-Side View';
+      }
+      setTimeout(resizeGraphCanvas, 60);
+    }
+
+    /* =========================================================
+       3. BUILD BOTTOM A-Z MINI-KEYBOARD
+    ========================================================= */
+    function buildAlphaKeyboard() {
+      const container = document.getElementById('alphaKeyboard');
+      const rows = [
+        ['a','b','c','d','e','f','g'],
+        ['h','i','j','k','l','m','n'],
+        ['o','p','q','r','s','t','u'],
+        ['v','w','x','y','z','space','?']
+      ];
+
+      rows.forEach(row => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'grid grid-cols-7 gap-1';
+        row.forEach(key => {
+          const btn = document.createElement('button');
+          btn.className = 'hw-btn btn-alpha';
+          if (key === 'space') {
+            btn.textContent = '␣';
+            btn.title = 'Space';
+            btn.onclick = () => pressKey(' ');
+          } else if (key === '?') {
+            btn.textContent = '?!';
+            btn.title = 'Factorial (!)';
+            btn.onclick = () => pressKey('!');
+          } else {
+            btn.textContent = key;
+            btn.onclick = () => pressKey(key);
+          }
+          rowEl.appendChild(btn);
+        });
+        container.appendChild(rowEl);
+      });
+    }
+
+    /* =========================================================
+       4. MODE & STATUS TOGGLES
+    ========================================================= */
+    function setMode(mode) {
+      state.mode = mode;
+      closeOverlay();
+
+      const calcView = document.getElementById('calcView');
+      const graphView = document.getElementById('graphView');
+      const tabCalc = document.getElementById('tabCalc');
+      const tabGraph = document.getElementById('tabGraph');
+
+      if (mode === 'calc') {
+        calcView.classList.remove('hidden');
+        graphView.classList.add('hidden');
+        tabCalc.className = 'px-2 py-0.5 rounded-t border border-b-0 text-[10px] flex items-center gap-1 cursor-pointer transition bg-white text-slate-900 border-slate-300 shadow-sm';
+        tabGraph.className = 'px-2 py-0.5 rounded-t border border-transparent text-[10px] flex items-center gap-1 cursor-pointer transition text-slate-600 hover:bg-slate-200';
+      } else {
+        calcView.classList.add('hidden');
+        graphView.classList.remove('hidden');
+        tabGraph.className = 'px-2 py-0.5 rounded-t border border-b-0 text-[10px] flex items-center gap-1 cursor-pointer transition bg-white text-slate-900 border-slate-300 shadow-sm';
+        tabCalc.className = 'px-2 py-0.5 rounded-t border border-transparent text-[10px] flex items-center gap-1 cursor-pointer transition text-slate-600 hover:bg-slate-200';
+        syncGraphEntryFromSlot();
+        setTimeout(resizeGraphCanvas, 20);
+      }
+      renderInput();
+    }
+
+    function toggleAngleMode() {
+      state.angleMode = state.angleMode === 'RAD' ? 'DEG' : 'RAD';
+      document.getElementById('angleToggle').textContent = state.angleMode;
+      if (state.mode === 'graph') drawGraph();
+    }
+
+    function toggleExactMode() {
+      state.exactMode = state.exactMode === 'EXACT' ? 'APPROX' : 'EXACT';
+      document.getElementById('exactToggle').textContent = state.exactMode;
+    }
+
+    function setCtrl(active) {
+      state.ctrlActive = active;
+      const btn = document.getElementById('ctrlKeyBtn');
+      const badge = document.getElementById('ctrlBadge');
+      if (active) {
+        btn.classList.add('active-ctrl');
+        badge.classList.remove('hidden');
+      } else {
+        btn.classList.remove('active-ctrl');
+        badge.classList.add('hidden');
+      }
+    }
+
+    /* =========================================================
+       5. INPUT & CURSOR MANAGEMENT
+    ========================================================= */
+    function getActiveBuffer() {
+      if (state.mode === 'calc') {
+        return { text: state.input, pos: state.cursorPos };
+      } else {
+        return { text: state.graphInput, pos: state.graphCursorPos };
+      }
+    }
+
+    function setActiveBuffer(text, pos) {
+      const clamped = Math.max(0, Math.min(text.length, pos));
+      if (state.mode === 'calc') {
+        state.input = text;
+        state.cursorPos = clamped;
+      } else {
+        state.graphInput = text;
+        state.graphCursorPos = clamped;
+      }
+      renderInput();
+    }
+
+    function insertText(str, cursorOffset = 0) {
+      const buf = getActiveBuffer();
+      const next = buf.text.slice(0, buf.pos) + str + buf.text.slice(buf.pos);
+      setActiveBuffer(next, buf.pos + str.length + cursorOffset);
+    }
+
+    function deleteChar() {
+      const buf = getActiveBuffer();
+      if (buf.pos > 0) {
+        const next = buf.text.slice(0, buf.pos - 1) + buf.text.slice(buf.pos);
+        setActiveBuffer(next, buf.pos - 1);
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderInput() {
+      if (state.mode === 'calc') {
+        const el = document.getElementById('calcInputDisplay');
+        const before = escapeHtml(state.input.slice(0, state.cursorPos));
+        const after = escapeHtml(state.input.slice(state.cursorPos));
+        el.innerHTML = `${before}<span class="lcd-cursor"></span>${after}`;
+      } else {
+        const el = document.getElementById('graphInputDisplay');
+        const before = escapeHtml(state.graphInput.slice(0, state.graphCursorPos));
+        const after = escapeHtml(state.graphInput.slice(state.graphCursorPos));
+        el.innerHTML = `${before}<span class="lcd-cursor"></span>${after}`;
+      }
+    }
+
+    function insertExample(expr) {
+      setMode('calc');
+      setActiveBuffer(expr, expr.length);
+      evaluateCalc(false);
+    }
+
+    /* =========================================================
+       6. KEYPAD HANDLER
+    ========================================================= */
+    function pressKey(key) {
+      playClickSound();
+
+      // Handle CTRL toggle
+      if (key === 'ctrl') {
+        setCtrl(!state.ctrlActive);
+        return;
+      }
+
+      const isCtrl = state.ctrlActive;
+      if (isCtrl) setCtrl(false); // consume ctrl for this keypress
+
+      // Navigation / System keys
+      if (key === 'esc') {
+        if (state.overlay) { closeOverlay(); return; }
+        if (state.traceMode) { toggleTraceMode(false); return; }
+        setActiveBuffer('', 0);
+        return;
+      }
+      if (key === 'home') {
+        closeOverlay();
+        return;
+      }
+      if (key === 'scratchpad') {
+        setMode(state.mode === 'calc' ? 'graph' : 'calc');
+        return;
+      }
+      if (key === 'tab') {
+        if (state.mode === 'graph') {
+          state.graphEntryVisible = !state.graphEntryVisible;
+          document.getElementById('graphEntryBar').classList.toggle('hidden', !state.graphEntryVisible);
+          resizeGraphCanvas();
+        } else {
+          setMode('graph');
+        }
+        return;
+      }
+      if (key === 'menu') {
+        toggleOverlay('menu');
+        return;
+      }
+      if (key === 'trig') {
+        toggleOverlay('trig');
+        return;
+      }
+      if (key === 'template') {
+        toggleOverlay('template');
+        return;
+      }
+      if (key === 'catalog') {
+        toggleOverlay('catalog');
+        return;
+      }
+      if (key === 'var') {
+        if (isCtrl) {
+          insertText(':=');
+        } else {
+          toggleOverlay('var');
+        }
+        return;
+      }
+      if (key === 'doc') {
+        toggleOverlay('menu');
+        return;
+      }
+
+      // Close overlay if typing math
+      if (state.overlay) closeOverlay();
+
+      // D-Pad keys
+      if (key === 'left') {
+        if (state.mode === 'graph' && state.traceMode) {
+          stepTrace(-1);
+        } else if (state.mode === 'graph' && !state.graphEntryVisible) {
+          panGraph(-1, 0);
+        } else {
+          const buf = getActiveBuffer();
+          setActiveBuffer(buf.text, buf.pos - 1);
+        }
+        return;
+      }
+      if (key === 'right') {
+        if (state.mode === 'graph' && state.traceMode) {
+          stepTrace(1);
+        } else if (state.mode === 'graph' && !state.graphEntryVisible) {
+          panGraph(1, 0);
+        } else {
+          const buf = getActiveBuffer();
+          setActiveBuffer(buf.text, buf.pos + 1);
+        }
+        return;
+      }
+      if (key === 'up') {
+        if (state.mode === 'graph' && !state.graphEntryVisible) {
+          panGraph(0, 1);
+        } else if (state.mode === 'calc' && state.history.length > 0) {
+          state.historyNavIdx = Math.min(state.history.length - 1, state.historyNavIdx + 1);
+          const item = state.history[state.history.length - 1 - state.historyNavIdx];
+          if (item) setActiveBuffer(item.expr, item.expr.length);
+        } else if (state.mode === 'graph') {
+          cycleGraphSlot(-1);
+        }
+        return;
+      }
+      if (key === 'down') {
+        if (state.mode === 'graph' && !state.graphEntryVisible) {
+          panGraph(0, -1);
+        } else if (state.mode === 'calc') {
+          state.historyNavIdx = Math.max(-1, state.historyNavIdx - 1);
+          if (state.historyNavIdx === -1) {
+            setActiveBuffer('', 0);
+          } else {
+            const item = state.history[state.history.length - 1 - state.historyNavIdx];
+            if (item) setActiveBuffer(item.expr, item.expr.length);
+          }
+        } else if (state.mode === 'graph') {
+          cycleGraphSlot(1);
+        }
+        return;
+      }
+
+      // Delete / Clear
+      if (key === 'del') {
+        if (isCtrl) {
+          setActiveBuffer('', 0);
+        } else {
+          deleteChar();
+        }
+        return;
+      }
+
+      // Enter / Click
+      if (key === 'enter' || key === 'click') {
+        if (state.mode === 'calc') {
+          evaluateCalc(isCtrl || state.exactMode === 'APPROX');
+        } else {
+          commitGraphFunction();
+        }
+        return;
+      }
+
+      // Math & Function Keys
+      switch (key) {
+        case 'x2':
+          isCtrl ? insertText('sqrt()', -1) : insertText('^2');
+          break;
+        case '^':
+          isCtrl ? insertText('nthRoot(,)', -2) : insertText('^');
+          break;
+        case 'ex':
+          isCtrl ? insertText('ln()', -1) : insertText('e^() ', -2);
+          break;
+        case '10x':
+          isCtrl ? insertText('log10()', -1) : insertText('10^');
+          break;
+        case 'pi':
+          isCtrl ? insertText('i') : insertText('π');
+          break;
+        case 'neg':
+          isCtrl ? insertText('ans') : insertText('-');
+          break;
+        case 'EE':
+          insertText('*10^');
+          break;
+        case '(':
+          isCtrl ? insertText('[') : insertText('(');
+          break;
+        case ')':
+          isCtrl ? insertText(']') : insertText(')');
+          break;
+        case '=':
+          isCtrl ? insertText('!=') : insertText('=');
+          break;
+        case 'shift':
+          // No-op visual modifier
+          break;
+        default:
+          insertText(key);
+      }
+    }
+
+    /* =========================================================
+       7. MATH & SYMBOLIC CAS ENGINE (Nerdamer + Math.js)
+    ========================================================= */
+    function preprocessExpression(raw) {
+      let expr = raw.trim();
+      // Replace display symbols
+      expr = expr.replace(/π/g, 'pi')
+                 .replace(/×/g, '*')
+                 .replace(/÷/g, '/')
+                 .replace(/−/g, '-')
+                 .replace(/√\(/g, 'sqrt(')
+                 .replace(/ln\(/g, 'log(')
+                 .replace(/\bans\b/g, `(${state.ans})`);
+
+      // Substitute user-defined variables
+      for (const [k, v] of Object.entries(state.variables)) {
+        const re = new RegExp(`\\b${k}\\b`, 'g');
+        expr = expr.replace(re, `(${v})`);
+      }
+
+      // Handle implicit multiplication like 2x, 3(x+1), 2pi
+      expr = expr.replace(/(\d)([a-zA-Z(])/g, '$1*$2');
+      expr = expr.replace(/(\))([a-zA-Z\d(])/g, '$1*$2');
+
+      // Handle DEG mode for standard trig functions when evaluating numerically
+      return expr;
+    }
+
+    function applyDegMode(expr) {
+      if (state.angleMode !== 'DEG') return expr;
+      // Wrap sin/cos/tan arguments in (pi/180)*
+      return expr.replace(/\b(sin|cos|tan)\(([^()]+)\)/g, '$1(($2)*pi/180)');
+    }
+
+    function formatNumber(val) {
+      if (typeof val === 'number') {
+        if (!isFinite(val)) return 'undef';
+        if (Math.abs(val) < 1e-12) return '0';
+        return Number(val.toPrecision(10)).toString();
+      }
+      return String(val);
+    }
+
+    function evaluateCalc(forceApprox) {
+      const raw = state.input.trim();
+      if (!raw) return;
+
+      let resultStr = '';
+      let isError = false;
+
+      try {
+        // Variable assignment: a := 5
+        if (raw.includes(':=')) {
+          const [lhs, rhs] = raw.split(':=').map(s => s.trim());
+          if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(lhs)) {
+            throw new Error('Invalid variable name');
+          }
+          const evalRhs = evaluateSingle(rhs, forceApprox);
+          state.variables[lhs] = evalRhs;
+          resultStr = evalRhs;
+        } else {
+          resultStr = evaluateSingle(raw, forceApprox);
+        }
+        state.ans = resultStr;
+      } catch (err) {
+        resultStr = 'Error: ' + (err.message || 'Syntax');
+        isError = true;
+      }
+
+      state.history.push({
+        expr: raw,
+        result: resultStr,
+        approx: forceApprox,
+        isError
+      });
+      state.historyNavIdx = -1;
+      setActiveBuffer('', 0);
+      renderCalcHistory();
+    }
+
+    function evaluateSingle(raw, forceApprox) {
+      let expr = preprocessExpression(raw);
+
+      // 1. Symbolic CAS Commands via Nerdamer
+      const lower = expr.toLowerCase();
+      if (lower.startsWith('solve(')) {
+        const inner = expr.slice(6, -1);
+        const parts = splitTopLevelArgs(inner);
+        const eq = parts[0];
+        const variable = (parts[1] || 'x').trim();
+        const sol = nerdamer.solve(eq, variable);
+        const solText = sol.text();
+        if (forceApprox) {
+          const arr = solText.replace(/^\[|\]$/g, '').split(',').map(s => {
+            try { return formatNumber(Number(nerdamer(s).evaluate().text())); } catch { return s; }
+          });
+          return `${variable} ≈ ${arr.join(', ')}`;
+        }
+        return `${variable} = ${solText.replace(/^\[|\]$/g, '')}`;
+      }
+
+      if (lower.startsWith('diff(') || lower.startsWith('integrate(') || lower.startsWith('factor(') || lower.startsWith('expand(')) {
+        const res = nerdamer(expr);
+        return forceApprox ? res.evaluate().text('decimals') : res.text();
+      }
+
+      // 2. Probability helpers: nCr(n,r), nPr(n,r)
+      if (lower.startsWith('ncr(') || lower.startsWith('npr(')) {
+        const isComb = lower.startsWith('ncr(');
+        const [n, r] = splitTopLevelArgs(expr.slice(4, -1)).map(s => math.evaluate(s));
+        const val = isComb ? math.combinations(n, r) : math.permutations(n, r);
+        return formatNumber(val);
+      }
+
+      // 3. Standard & Exact Evaluation
+      const degExpr = applyDegMode(expr);
+
+      if (forceApprox) {
+        // Use math.js for fast numeric approximation
+        const mExpr = degExpr.replace(/\blog\(/g, 'log('); // math.js log is natural log
+        const val = math.evaluate(mExpr);
+        if (typeof val === 'number') return formatNumber(val);
+        return math.format(val, { precision: 10 });
+      } else {
+        // Try exact symbolic/fraction evaluation with Nerdamer first
+        try {
+          const nRes = nerdamer(degExpr);
+          const exactText = nRes.text('fractions');
+          // If it's a clean exact expression, return it
+          if (exactText && exactText.length < 48) {
+            return exactText;
+          }
+        } catch (e) {
+          // Fallback to math.js
+        }
+        const val = math.evaluate(degExpr);
+        return typeof val === 'number' ? formatNumber(val) : math.format(val, { precision: 10 });
+      }
+    }
+
+    function splitTopLevelArgs(str) {
+      const args = [];
+      let depth = 0, current = '';
+      for (const ch of str) {
+        if (ch === '(' || ch === '[') depth++;
+        else if (ch === ')' || ch === ']') depth--;
+        if (ch === ',' && depth === 0) {
+          args.push(current);
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      if (current) args.push(current);
+      return args;
+    }
+
+    function renderCalcHistory() {
+      const container = document.getElementById('calcHistory');
+      container.innerHTML = '';
+
+      if (state.history.length === 0) {
+        container.innerHTML = `<div class="text-[10px] text-slate-400 italic text-center py-2">History cleared</div>`;
+        return;
+      }
+
+      state.history.forEach(item => {
+        const block = document.createElement('div');
+        block.className = 'border-b border-slate-100 pb-1.5';
+
+        const inLine = document.createElement('div');
+        inLine.className = 'text-left text-slate-600 text-[11px] cursor-pointer hover:text-sky-600 truncate';
+        inLine.textContent = item.expr;
+        inLine.title = 'Click to reuse expression';
+        inLine.onclick = () => setActiveBuffer(item.expr, item.expr.length);
+
+        const outLine = document.createElement('div');
+        outLine.className = `text-right font-semibold text-xs cursor-pointer ${item.isError ? 'text-red-600' : 'text-slate-900 hover:text-sky-600'}`;
+        outLine.textContent = (item.approx && !item.isError ? '≈ ' : '') + item.result;
+        outLine.title = 'Click to copy result to entry';
+        if (!item.isError) {
+          outLine.onclick = () => insertText(item.result);
+        }
+
+        block.appendChild(inLine);
+        block.appendChild(outLine);
+        container.appendChild(block);
+      });
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    /* =========================================================
+       8. ON-LCD OVERLAYS (Menu, Trig, Template, Var, Catalog)
+    ========================================================= */
+    function toggleOverlay(type) {
+      if (state.overlay === type) {
+        closeOverlay();
+        return;
+      }
+      state.overlay = type;
+      state.menuSub = null;
+      renderOverlay();
+    }
+
+    function closeOverlay() {
+      state.overlay = null;
+      state.menuSub = null;
+      document.getElementById('lcdOverlay').classList.add('hidden');
+    }
+
+    function renderOverlay() {
+      const overlay = document.getElementById('lcdOverlay');
+      const box = document.getElementById('lcdOverlayBox');
+      overlay.classList.remove('hidden');
+
+      if (state.overlay === 'trig') {
+        const fns = ['sin(', 'cos(', 'tan(', 'csc(', 'sec(', 'cot(', 'asin(', 'acos(', 'atan('];
+        const labels = ['sin', 'cos', 'tan', 'csc', 'sec', 'cot', 'sin⁻¹', 'cos⁻¹', 'tan⁻¹'];
+        box.innerHTML = `
+          <div class="bg-slate-100 px-2 py-1 font-bold text-[10px] border-b border-slate-300 flex justify-between">
+            <span>Trigonometry</span>
+            <button onclick="closeOverlay()" class="text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1 p-1.5">
+            ${fns.map((fn, i) => `
+              <button onclick="insertText('${fn}'); closeOverlay();" class="px-2 py-1.5 rounded bg-slate-50 hover:bg-sky-100 border border-slate-200 font-mono-math text-[11px] font-semibold cursor-pointer">${labels[i]}</button>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.overlay === 'template') {
+        const items = [
+          { label: 'a / b', title: 'Fraction', insert: '()/()', offset: -4 },
+          { label: '√(x)', title: 'Square Root', insert: 'sqrt()', offset: -1 },
+          { label: 'ⁿ√(x)', title: 'Nth Root', insert: 'nthRoot(,)', offset: -2 },
+          { label: 'd/dx', title: 'Derivative', insert: 'diff(, x)', offset: -4 },
+          { label: '∫ dx', title: 'Integral', insert: 'integrate(, x)', offset: -4 },
+          { label: '|x|', title: 'Absolute Value', insert: 'abs()', offset: -1 },
+          { label: 'xʸ', title: 'Power', insert: '^()', offset: -1 },
+          { label: 'log₁₀', title: 'Log Base 10', insert: 'log10()', offset: -1 }
+        ];
+        box.innerHTML = `
+          <div class="bg-slate-100 px-2 py-1 font-bold text-[10px] border-b border-slate-300 flex justify-between">
+            <span>Math Templates</span>
+            <button onclick="closeOverlay()" class="text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+          </div>
+          <div class="grid grid-cols-4 gap-1 p-1.5">
+            ${items.map(it => `
+              <button onclick="insertText('${it.insert}', ${it.offset}); closeOverlay();" title="${it.title}" class="px-1.5 py-2 rounded bg-slate-50 hover:bg-sky-100 border border-slate-200 font-mono-math text-[11px] font-semibold cursor-pointer">${it.label}</button>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.overlay === 'var') {
+        const keys = Object.keys(state.variables);
+        box.innerHTML = `
+          <div class="bg-slate-100 px-2 py-1 font-bold text-[10px] border-b border-slate-300 flex justify-between">
+            <span>Variables</span>
+            <button onclick="closeOverlay()" class="text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+          </div>
+          <div class="p-1.5 space-y-1">
+            <button onclick="insertText('ans'); closeOverlay();" class="w-full text-left px-2 py-1 rounded hover:bg-sky-100 flex justify-between font-mono-math text-[11px] cursor-pointer">
+              <span class="font-bold text-sky-700">ans</span><span class="text-slate-500 truncate max-w-[90px]">${escapeHtml(String(state.ans))}</span>
+            </button>
+            ${keys.length === 0 ? '<div class="text-[10px] text-slate-400 px-2 py-1">No custom vars yet. Use a:=5</div>' : keys.map(k => `
+              <button onclick="insertText('${k}'); closeOverlay();" class="w-full text-left px-2 py-1 rounded hover:bg-sky-100 flex justify-between font-mono-math text-[11px] cursor-pointer">
+                <span class="font-bold text-slate-800">${k}</span><span class="text-slate-500 truncate max-w-[90px]">${escapeHtml(String(state.variables[k]))}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.overlay === 'catalog') {
+        const cmds = [
+          { name: 'solve(eq, x)', ins: 'solve(, x)', off: -4 },
+          { name: 'factor(expr)', ins: 'factor()', off: -1 },
+          { name: 'expand(expr)', ins: 'expand()', off: -1 },
+          { name: 'diff(expr, x)', ins: 'diff(, x)', off: -4 },
+          { name: 'integrate(expr, x)', ins: 'integrate(, x)', off: -4 },
+          { name: 'nCr(n, r)', ins: 'nCr(, )', off: -3 },
+          { name: 'nPr(n, r)', ins: 'nPr(, )', off: -3 }
+        ];
+        box.innerHTML = `
+          <div class="bg-slate-100 px-2 py-1 font-bold text-[10px] border-b border-slate-300 flex justify-between">
+            <span>Catalog (CAS &amp; Math)</span>
+            <button onclick="closeOverlay()" class="text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+          </div>
+          <div class="p-1 space-y-0.5">
+            ${cmds.map(c => `
+              <button onclick="insertText('${c.ins}', ${c.off}); closeOverlay();" class="w-full text-left px-2 py-1 rounded hover:bg-sky-100 font-mono-math text-[11px] cursor-pointer">${c.name}</button>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.overlay === 'menu') {
+        renderContextMenu(box);
+      }
+    }
+
+    function renderContextMenu(box) {
+      if (state.mode === 'calc') {
+        const menuItems = [
+          { num: 1, label: 'Actions', subs: [
+            { label: 'Clear History', action: () => { state.history = []; renderCalcHistory(); closeOverlay(); } },
+            { label: 'Clear Variables', action: () => { state.variables = {}; closeOverlay(); } }
+          ]},
+          { num: 2, label: 'Number', subs: [
+            { label: 'Approximate (≈)', action: () => { closeOverlay(); evaluateCalc(true); } },
+            { label: 'Toggle Exact / Approx', action: () => { toggleExactMode(); closeOverlay(); } }
+          ]},
+          { num: 3, label: 'Algebra (CAS)', subs: [
+            { label: '1: Solve', action: () => { insertText('solve(, x)', -4); closeOverlay(); } },
+            { label: '2: Factor', action: () => { insertText('factor()', -1); closeOverlay(); } },
+            { label: '3: Expand', action: () => { insertText('expand()', -1); closeOverlay(); } }
+          ]},
+          { num: 4, label: 'Calculus (CAS)', subs: [
+            { label: '1: Derivative', action: () => { insertText('diff(, x)', -4); closeOverlay(); } },
+            { label: '2: Integral', action: () => { insertText('integrate(, x)', -4); closeOverlay(); } }
+          ]},
+          { num: 5, label: 'Probability', subs: [
+            { label: '1: Factorial (!)', action: () => { insertText('!'); closeOverlay(); } },
+            { label: '2: Permutations (nPr)', action: () => { insertText('nPr(, )', -3); closeOverlay(); } },
+            { label: '3: Combinations (nCr)', action: () => { insertText('nCr(, )', -3); closeOverlay(); } }
+          ]}
+        ];
+        renderCascadingMenu(box, 'Scratchpad Menu', menuItems);
+      } else {
+        const graphMenu = [
+          { num: 1, label: 'Actions', subs: [
+            { label: 'Clear Analyzed Points', action: () => { state.analyzedPoints = []; drawGraph(); closeOverlay(); } },
+            { label: 'Reset Window (Standard)', action: () => { resetGraphView(); closeOverlay(); } }
+          ]},
+          { num: 2, label: 'Window / Zoom', subs: [
+            { label: 'Zoom In', action: () => { zoomGraph(0.75); closeOverlay(); } },
+            { label: 'Zoom Out', action: () => { zoomGraph(1.35); closeOverlay(); } },
+            { label: 'Trig Window (-2π..2π)', action: () => { state.window = { xMin: -6.3, xMax: 6.3, yMin: -4, yMax: 4 }; drawGraph(); closeOverlay(); } }
+          ]},
+          { num: 3, label: 'Trace', subs: [
+            { label: state.traceMode ? 'Disable Graph Trace' : 'Graph Trace (x, y)', action: () => { toggleTraceMode(!state.traceMode); closeOverlay(); } }
+          ]},
+          { num: 4, label: 'Analyze Graph', subs: [
+            { label: '1: Zero (Root of f1)', action: () => { analyzeZero(); closeOverlay(); } },
+            { label: '2: Intersection (f1 & f2)', action: () => { analyzeIntersection(); closeOverlay(); } }
+          ]}
+        ];
+        renderCascadingMenu(box, 'Graph Menu', graphMenu);
+      }
+    }
+
+    function renderCascadingMenu(box, title, items) {
+      box.innerHTML = '';
+      const header = document.createElement('div');
+      header.className = 'bg-slate-100 px-2 py-1 font-bold text-[10px] border-b border-slate-300 flex justify-between items-center';
+      header.innerHTML = `<span>${title}</span><button onclick="closeOverlay()" class="text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>`;
+      box.appendChild(header);
+
+      const list = document.createElement('div');
+      list.className = 'p-1 space-y-0.5';
+
+      if (state.menuSub === null) {
+        items.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'w-full text-left px-2 py-1 rounded hover:bg-sky-100 flex justify-between items-center cursor-pointer';
+          btn.innerHTML = `<span><b>${item.num}:</b> ${item.label}</span><span class="text-slate-400">▸</span>`;
+          btn.onclick = () => { state.menuSub = idx; renderOverlay(); };
+          list.appendChild(btn);
+        });
+      } else {
+        const parent = items[state.menuSub];
+        const backBtn = document.createElement('button');
+        backBtn.className = 'w-full text-left px-2 py-1 rounded bg-slate-50 hover:bg-slate-200 text-[10px] font-semibold text-slate-600 cursor-pointer mb-1';
+        backBtn.textContent = `◂ Back to ${title}`;
+        backBtn.onclick = () => { state.menuSub = null; renderOverlay(); };
+        list.appendChild(backBtn);
+
+        parent.subs.forEach(sub => {
+          const btn = document.createElement('button');
+          btn.className = 'w-full text-left px-2 py-1 rounded hover:bg-sky-100 cursor-pointer';
+          btn.textContent = sub.label;
+          btn.onclick = sub.action;
+          list.appendChild(btn);
+        });
+      }
+      box.appendChild(list);
+    }
+
+    /* =========================================================
+       9. 2D GRAPHING ENGINE (Canvas)
+    ========================================================= */
+    const canvas = document.getElementById('graphCanvas');
+    const ctx = canvas.getContext('2d');
+    let isDraggingGraph = false;
+    let dragStart = { x: 0, y: 0, win: null };
+
+    function resizeGraphCanvas() {
+      if (state.mode !== 'graph') return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawGraph();
+    }
+
+    window.addEventListener('resize', resizeGraphCanvas);
+
+    function syncGraphEntryFromSlot() {
+      const fn = state.graphFunctions[state.activeGraphSlot];
+      const slotBtn = document.getElementById('graphSlotBtn');
+      slotBtn.textContent = `${fn.id}(x)=`;
+      slotBtn.style.backgroundColor = fn.color;
+      state.graphInput = fn.expr;
+      state.graphCursorPos = fn.expr.length;
+      renderInput();
+    }
+
+    function cycleGraphSlot(dir = 1) {
+      state.activeGraphSlot = (state.activeGraphSlot + dir + state.graphFunctions.length) % state.graphFunctions.length;
+      syncGraphEntryFromSlot();
+    }
+
+    function commitGraphFunction() {
+      const fn = state.graphFunctions[state.activeGraphSlot];
+      fn.expr = state.graphInput.trim();
+      state.analyzedPoints = [];
+      drawGraph();
+    }
+
+    function compileGraphFn(exprStr) {
+      if (!exprStr || !exprStr.trim()) return null;
+      try {
+        const pre = preprocessExpression(exprStr);
+        const compiled = math.compile(pre);
+        return (xVal) => {
+          const xArg = xVal;
+          const scope = { x: xArg, pi: Math.PI, e: Math.E };
+          if (state.angleMode === 'DEG') {
+            scope.sin = (v) => Math.sin(v * Math.PI / 180);
+            scope.cos = (v) => Math.cos(v * Math.PI / 180);
+            scope.tan = (v) => Math.tan(v * Math.PI / 180);
+          }
+          const y = compiled.evaluate(scope);
+          return typeof y === 'number' && isFinite(y) ? y : NaN;
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function worldToScreen(x, y, w, h) {
+      const { xMin, xMax, yMin, yMax } = state.window;
+      const sx = ((x - xMin) / (xMax - xMin)) * w;
+      const sy = h - ((y - yMin) / (yMax - yMin)) * h;
+      return { sx, sy };
+    }
+
+    function screenToWorld(sx, sy, w, h) {
+      const { xMin, xMax, yMin, yMax } = state.window;
+      const x = xMin + (sx / w) * (xMax - xMin);
+      const y = yMax - (sy / h) * (yMax - yMin);
+      return { x, y };
+    }
+
+    function drawGraph() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+
+      const { xMin, xMax, yMin, yMax } = state.window;
+
+      // Adaptive grid step
+      const rawStep = (xMax - xMin) / 10;
+      const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const step = rawStep / mag < 2 ? mag : rawStep / mag < 5 ? 2 * mag : 5 * mag;
+
+      // Draw Gridlines
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = Math.ceil(xMin / step) * step; x <= xMax; x += step) {
+        const { sx } = worldToScreen(x, 0, w, h);
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, h);
+      }
+      for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) {
+        const { sy } = worldToScreen(0, y, w, h);
+        ctx.moveTo(0, sy);
+        ctx.lineTo(w, sy);
+      }
+      ctx.stroke();
+
+      // Draw Axes
+      const origin = worldToScreen(0, 0, w, h);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (origin.sy >= 0 && origin.sy <= h) {
+        ctx.moveTo(0, origin.sy);
+        ctx.lineTo(w, origin.sy);
+      }
+      if (origin.sx >= 0 && origin.sx <= w) {
+        ctx.moveTo(origin.sx, 0);
+        ctx.lineTo(origin.sx, h);
+      }
+      ctx.stroke();
+
+      // Tick Labels
+      ctx.fillStyle = '#64748b';
+      ctx.font = '9px JetBrains Mono, monospace';
+      for (let x = Math.ceil(xMin / step) * step; x <= xMax; x += step) {
+        if (Math.abs(x) < step * 0.01) continue;
+        const { sx } = worldToScreen(x, 0, w, h);
+        const yPos = Math.min(Math.max(origin.sy + 11, 10), h - 4);
+        ctx.fillText(Number(x.toPrecision(3)).toString(), sx + 2, yPos);
+      }
+
+      // Plot Functions
+      const legendEl = document.getElementById('graphFunctionsBadge');
+      legendEl.innerHTML = '';
+
+      state.graphFunctions.forEach(fnObj => {
+        if (!fnObj.expr.trim()) return;
+        const f = compileGraphFn(fnObj.expr);
+        if (!f) return;
+
+        // Add to legend
+        const row = document.createElement('div');
+        row.style.color = fnObj.color;
+        row.textContent = `${fnObj.id}(x) = ${fnObj.expr}`;
+        legendEl.appendChild(row);
+
+        ctx.strokeStyle = fnObj.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let penDown = false;
+        const samples = Math.max(240, Math.floor(w * 1.5));
+        for (let i = 0; i <= samples; i++) {
+          const sx = (i / samples) * w;
+          const x = xMin + (i / samples) * (xMax - xMin);
+          const y = f(x);
+          if (isNaN(y) || Math.abs(y) > (yMax - yMin) * 20) {
+            penDown = false;
+            continue;
+          }
+          const { sy } = worldToScreen(x, y, w, h);
+          if (!penDown) {
+            ctx.moveTo(sx, sy);
+            penDown = true;
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+        }
+        ctx.stroke();
+      });
+
+      // Draw Analyzed Points (Zero / Intersection)
+      state.analyzedPoints.forEach(pt => {
+        const { sx, sy } = worldToScreen(pt.x, pt.y, w, h);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px JetBrains Mono, monospace';
+        ctx.fillText(`${pt.label} (${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`, sx + 6, sy - 6);
+      });
+
+      // Draw Trace Crosshair
+      if (state.traceMode) {
+        const fnObj = state.graphFunctions[state.activeGraphSlot];
+        const f = compileGraphFn(fnObj.expr);
+        if (f) {
+          const y = f(state.traceX);
+          if (!isNaN(y)) {
+            const { sx, sy } = worldToScreen(state.traceX, y, w, h);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
+            ctx.moveTo(0, sy); ctx.lineTo(w, sy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = fnObj.color;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            const hud = document.getElementById('traceReadout');
+            hud.classList.remove('hidden');
+            hud.textContent = `${fnObj.id}: (${state.traceX.toFixed(3)}, ${y.toFixed(3)})`;
+          }
+        }
+      }
+    }
+
+    function zoomGraph(factor) {
+      const { xMin, xMax, yMin, yMax } = state.window;
+      const cx = (xMin + xMax) / 2;
+      const cy = (yMin + yMax) / 2;
+      const rx = ((xMax - xMin) / 2) * factor;
+      const ry = ((yMax - yMin) / 2) * factor;
+      state.window = { xMin: cx - rx, xMax: cx + rx, yMin: cy - ry, yMax: cy + ry };
+      drawGraph();
+    }
+
+    function panGraph(dxDir, dyDir) {
+      const { xMin, xMax, yMin, yMax } = state.window;
+      const dx = (xMax - xMin) * 0.12 * dxDir;
+      const dy = (yMax - yMin) * 0.12 * dyDir;
+      state.window = { xMin: xMin + dx, xMax: xMax + dx, yMin: yMin + dy, yMax: yMax + dy };
+      drawGraph();
+    }
+
+    function resetGraphView() {
+      state.window = { xMin: -10, xMax: 10, yMin: -7.5, yMax: 7.5 };
+      drawGraph();
+    }
+
+    function toggleTraceMode(enable) {
+      state.traceMode = enable;
+      const hud = document.getElementById('traceReadout');
+      if (!enable) {
+        hud.classList.add('hidden');
+      } else {
+        state.traceX = (state.window.xMin + state.window.xMax) / 2;
+      }
+      drawGraph();
+    }
+
+    function stepTrace(dir) {
+      const step = (state.window.xMax - state.window.xMin) / 60;
+      state.traceX += dir * step;
+      drawGraph();
+    }
+
+    function analyzeZero() {
+      const f = compileGraphFn(state.graphFunctions[0].expr);
+      if (!f) return;
+      const { xMin, xMax } = state.window;
+      const steps = 200;
+      let prevX = xMin, prevY = f(xMin);
+      for (let i = 1; i <= steps; i++) {
+        const x = xMin + (i / steps) * (xMax - xMin);
+        const y = f(x);
+        if (!isNaN(prevY) && !isNaN(y) && prevY * y <= 0) {
+          // Bisection refinement
+          let a = prevX, b = x;
+          for (let k = 0; k < 20; k++) {
+            const m = (a + b) / 2;
+            if (f(a) * f(m) <= 0) b = m; else a = m;
+          }
+          state.analyzedPoints.push({ x: (a + b) / 2, y: 0, label: 'Zero' });
+          drawGraph();
+          return;
+        }
+        prevX = x; prevY = y;
+      }
+    }
+
+    function analyzeIntersection() {
+      const f1 = compileGraphFn(state.graphFunctions[0].expr);
+      const f2 = compileGraphFn(state.graphFunctions[1].expr);
+      if (!f1 || !f2) return;
+      const { xMin, xMax } = state.window;
+      const steps = 200;
+      let prevX = xMin, prevD = f1(xMin) - f2(xMin);
+      for (let i = 1; i <= steps; i++) {
+        const x = xMin + (i / steps) * (xMax - xMin);
+        const d = f1(x) - f2(x);
+        if (!isNaN(prevD) && !isNaN(d) && prevD * d <= 0) {
+          let a = prevX, b = x;
+          for (let k = 0; k < 20; k++) {
+            const m = (a + b) / 2;
+            if ((f1(a) - f2(a)) * (f1(m) - f2(m)) <= 0) b = m; else a = m;
+          }
+          const ix = (a + b) / 2;
+          state.analyzedPoints.push({ x: ix, y: f1(ix), label: 'Int' });
+          drawGraph();
+          return;
+        }
+        prevX = x; prevD = d;
+      }
+    }
+
+    // Mouse / Touch Pan & Trace on Canvas
+    canvas.addEventListener('mousedown', (e) => {
+      if (state.traceMode) {
+        const rect = canvas.getBoundingClientRect();
+        const pt = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+        state.traceX = pt.x;
+        drawGraph();
+        return;
+      }
+      isDraggingGraph = true;
+      dragStart = { x: e.clientX, y: e.clientY, win: { ...state.window } };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (state.mode !== 'graph') return;
+      if (isDraggingGraph && dragStart.win) {
+        const rect = canvas.getBoundingClientRect();
+        const dx = ((e.clientX - dragStart.x) / rect.width) * (dragStart.win.xMax - dragStart.win.xMin);
+        const dy = ((e.clientY - dragStart.y) / rect.height) * (dragStart.win.yMax - dragStart.win.yMin);
+        state.window = {
+          xMin: dragStart.win.xMin - dx,
+          xMax: dragStart.win.xMax - dx,
+          yMin: dragStart.win.yMin + dy,
+          yMax: dragStart.win.yMax + dy
+        };
+        drawGraph();
+      }
+    });
+
+    window.addEventListener('mouseup', () => { isDraggingGraph = false; });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomGraph(e.deltaY > 0 ? 1.15 : 0.87);
+    }, { passive: false });
+
+    /* =========================================================
+       10. PHYSICAL KEYBOARD SUPPORT
+    ========================================================= */
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.altKey) return;
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.mode === 'calc') {
+          evaluateCalc(e.shiftKey || e.ctrlKey || state.exactMode === 'APPROX');
+        } else {
+          commitGraphFunction();
+        }
+        return;
+      }
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        pressKey('del');
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        pressKey('esc');
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        pressKey('tab');
+        return;
+      }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); pressKey('left'); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); pressKey('right'); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); pressKey('up'); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); pressKey('down'); return; }
+
+      if (e.key.length === 1 && !e.ctrlKey) {
+        if (/^[0-9a-zA-Z+\-*/^().,= !:]$/.test(e.key)) {
+          e.preventDefault();
+          insertText(e.key);
+          playClickSound();
+        }
+      }
+    });
+
+    /* =========================================================
+       11. INITIALIZATION
+    ========================================================= */
+    window.onload = function () {
+      buildAlphaKeyboard();
+      renderInput();
+    };
+  </script>
+</body>
+</html>
